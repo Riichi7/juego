@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego de Palabras con Guión</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background-color: #f0f0f0;
+        padding: 20px;
+    }
+
+    #panelPalabras {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+
+    .palabra-container {
+        perspective: 1000px;
+        margin: 5px;
+    }
+
+    .palabra {
+        width: 120px;
+        padding: 15px 10px;
+        font-size: 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: center;
+        background-color: #3498db;
+        color: white;
+        border: none;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        position: relative;
+    }
+
+    .palabra.mostrada {
+        transform: rotateY(180deg);
+    }
+
+    .front, .back {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backface-visibility: hidden;
+        border-radius: 8px;
+    }
+
+    .front {
+        background-color: #3498db;
+    }
+
+    .back {
+        background-color: #2ecc71;
+        transform: rotateY(180deg);
+    }
+
+    #mensaje {
+        font-size: 22px;
+        margin: 15px 0;
+        color: darkred;
+    }
+
+    #timer {
+        font-size: 24px;
+        margin-bottom: 20px;
+    }
+
+    input[type="text"] {
+        font-size: 20px;
+        padding: 8px;
+        width: 450px;
+    }
+
+    button {
+        font-size: 18px;
+        padding: 10px 20px;
+        margin: 5px;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<h1>Juego de Palabras con Guión</h1>
+
+<div id="timer">Tiempo: 01:30</div>
+
+<div id="panelPalabras"></div>
+
+<input type="text" id="inputFrase" placeholder="Escribe la frase completa">
+<button id="btnRevisar">Revisar</button>
+<button id="btnNueva">Nueva Frase</button>
+
+<div id="mensaje"></div>
+
+<script>
+const frases = [
+    "this is a well-known fact about science",
+    "up-to-date information helps everyone stay informed",
+    "my mother-in-law visited us last weekend",
+    "we need a long-term plan for the project",
+    "high-quality product requires careful quality-control measures",
+    "she made a last-minute decision before the meeting",
+    "she made a life-changing decision",
+    "they built an eco-friendly house",
+    "this is a user-friendly website",
+    "he gave a two-hour presentation",
+    "this is a world-famous restaurant",
+    "it was a well-organized event",
+    "she bought a brand-new laptop yesterday"
+];
+
+let frasesUsadas = [];
+let fraseActual = "";
+let palabras = [];
+let tiempo = 90;
+let timerInterval;
+
+const panelPalabras = document.getElementById("panelPalabras");
+const mensajeDiv = document.getElementById("mensaje");
+const timerDiv = document.getElementById("timer");
+const inputFrase = document.getElementById("inputFrase");
+const btnRevisar = document.getElementById("btnRevisar");
+const btnNueva = document.getElementById("btnNueva");
+
+function seleccionarFrase() {
+    // Reiniciar frases usadas si ya se acabaron todas
+    if(frasesUsadas.length === frases.length){
+        frasesUsadas = [];
+    }
+
+    // Filtrar frases que aún no se han usado
+    const disponibles = frases.filter(f => !frasesUsadas.includes(f));
+
+    // Elegir una aleatoria
+    fraseActual = disponibles[Math.floor(Math.random() * disponibles.length)];
+    frasesUsadas.push(fraseActual);
+
+    palabras = fraseActual.split(" ");
+}
+
+function iniciarJuego() {
+    seleccionarFrase();
+
+    // Mezclar palabras para que no estén en orden
+    let palabrasMezcladas = palabras
+        .map(value => ({ value, sort: Math.random() }))
+        .sort(() => Math.random() - 0.5)
+        .map(({ value }) => value);
+
+    panelPalabras.innerHTML = "";
+
+    palabrasMezcladas.forEach(pal => {
+        const container = document.createElement("div");
+        container.classList.add("palabra-container");
+
+        const btn = document.createElement("button");
+        btn.classList.add("palabra");
+
+        // Front: guiones
+        const front = document.createElement("div");
+        front.classList.add("front");
+        let textoOculto = "";
+        for (let i = 0; i < pal.length; i++) {
+            if (/[A-Za-z]/.test(pal[i])) textoOculto += "_";
+            else textoOculto += pal[i];
+        }
+        front.textContent = textoOculto;
+
+        // Back: palabra completa
+        const back = document.createElement("div");
+        back.classList.add("back");
+        back.textContent = pal;
+
+        btn.appendChild(front);
+        btn.appendChild(back);
+
+        btn.onclick = () => btn.classList.toggle("mostrada");
+
+        container.appendChild(btn);
+        panelPalabras.appendChild(container);
+    });
+
+    mensajeDiv.textContent = "";
+    inputFrase.value = "";
+    btnRevisar.disabled = false;
+
+    // Temporizador
+    tiempo = 90;
+    clearInterval(timerInterval);
+    timerDiv.textContent = "Tiempo: 01:30";
+    timerInterval = setInterval(() => {
+        tiempo--;
+        const min = Math.floor(tiempo / 60);
+        const seg = tiempo % 60;
+        timerDiv.textContent = `Tiempo: ${min.toString().padStart(2,"0")}:${seg.toString().padStart(2,"0")}`;
+        if(tiempo <= 0){
+            clearInterval(timerInterval);
+            mensajeDiv.textContent = "¡Se acabó el tiempo!";
+            btnRevisar.disabled = true;
+        }
+    }, 1000);
+}
+
+btnRevisar.onclick = () => {
+    if(inputFrase.value.trim().toLowerCase() === fraseActual.toLowerCase()){
+        mensajeDiv.textContent = "¡Correcto! 🎉";
+        clearInterval(timerInterval);
+        btnRevisar.disabled = true;
+    } else {
+        mensajeDiv.textContent = "Incorrecto, intenta de nuevo.";
+    }
+};
+
+btnNueva.onclick = () => iniciarJuego();
+
+window.onload = iniciarJuego;
+</script>
+
+</body>
+</html>
+
+
+
+
